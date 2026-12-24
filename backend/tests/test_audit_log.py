@@ -53,7 +53,7 @@ def test_redact_endpoint_hides_uuid_token() -> None:
 
 
 def test_audit_middleware_records_200_404_and_500() -> None:
-    """Middleware FastAPI mencatat status 200, 404, dan 500 tanpa crash."""
+    """Middleware FastAPI mencatat status 200, 404, dan 500 serta melindungi endpoint admin."""
     memory_log_tracker.reset()
     client = TestClient(app, raise_server_exceptions=False)
 
@@ -68,9 +68,11 @@ def test_audit_middleware_records_200_404_and_500() -> None:
     assert "RuntimeError" not in r_err.text
     assert "Simulasi error 500" not in r_err.text
 
-    r_summary = client.get("/api/audit-logs/summary")
-    assert r_summary.status_code == 200
-    data = r_summary.json()
+    # Tanpa token Admin, endpoint audit log harus menolak (401)
+    r_unauth = client.get("/api/audit-logs/summary")
+    assert r_unauth.status_code == 401
+
+    data = memory_log_tracker.get_summary()
     assert data["frequency_by_status"]["200"] >= 1
     assert data["frequency_by_status"]["404"] >= 1
     assert data["frequency_by_status"]["500"] >= 1
