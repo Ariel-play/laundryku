@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response,
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
 
+from backend.ai_evaluator.service import ReviewEvaluationService, build_resilient_notifier
 from backend.api.config import get_settings
 from backend.api.security import AUTH_COOKIE_NAME, get_current_user, require_roles
 from backend.api.ws_client import publish_ws_event
@@ -16,6 +17,7 @@ from backend.business_logic.service import LaundryService
 from backend.data_access.database import get_db
 from backend.data_access.repository import LaundryRepository
 from backend.models.entities import Order, Payment, Review, User
+from backend.retry_fallback.runner import read_recent_retry_logs, simulation_state
 from backend.schemas.dto import (
     AuditLogItemResponse,
     CustomerCreateRequest,
@@ -34,6 +36,8 @@ from backend.schemas.dto import (
     PaymentListItemResponse,
     PaymentUpdateRequest,
     PublicTrackResponse,
+    ReviewCreateRequest,
+    ReviewResponse,
     ServiceCreateRequest,
     ServiceResponse,
     ServiceUpdateRequest,
@@ -41,14 +45,21 @@ from backend.schemas.dto import (
     UserResponse,
     UserUpdateRequest,
 )
+from backend.solid.notifiers import WhatsAppMockNotifier
 
 router = APIRouter()
 
 
 def get_service(db: Session = Depends(get_db)) -> LaundryService:
-    """Factory service untuk menyuntikkan repository & publisher WebSocket."""
+    """Factory service dengan notifier yang dibungkus retry/backoff & fallback."""
     repo = LaundryRepository(db)
-    return LaundryService(repo=repo, ws_publisher=publish_ws_event)
+    notifier = WhatsAppMockNotifier()
+    return LaundryService(
+        repo=repo,
+        notifier=notifier,
+        notify_wrapper=build_resilient_notifier(notifier),
+        ws_publisher=publish_ws_event,
+    )
 
 
 def _paginate(items: list[Any], total: int, page: int, page_size: int) -> dict[str, Any]:
@@ -649,6 +660,44 @@ def list_audit_logs(
     return _paginate([AuditLogItemResponse.model_validate(item) for item in items], total, page, page_size)
 
 
+@router.get("/api/audit-logs/retry", tags=["Audit Log"])
+def get_retry_logs(
+    limit: int = Query(30, ge=1, le=200),
+    _: User = Depends(require_roles("ADMIN")),
+) -> dict[str, Any]:
+    return {"items": read_recent_retry_logs(limit=limit)}
+
+
+@router.get("/api/admin/simulations", tags=["Pengembangan"])
+def get_simulations(
+    _: User = Depends(require_roles("ADMIN")),
+) -> dict[str, Any]:
+    return {
+        "is_development": get_settings().is_development,
+        **simulation_state.snapshot(),
+    }
+
+
+@router.patch("/api/admin/simulations", tags=["Pengembangan"])
+def update_simulations(
+    payload: dict[str, bool],
+    _: User = Depends(require_roles("ADMIN")),
+) -> dict[str, Any]:
+    if not get_settings().is_development:
+        raise HTTPException(
+            status_code=403,
+            detail="Simulasi kegagalan hanya aktif pada mode development.",
+        )
+    if "ai_simulate_failure" in payload:
+        simulation_state.ai_simulate_failure = bool(payload["ai_simulate_failure"])
+    if "notifier_simulate_failure" in payload:
+        simulation_state.notifier_simulate_failure = bool(payload["notifier_simulate_failure"])
+    return {
+        "is_development": True,
+        **simulation_state.snapshot(),
+    }
+
+
 # ==================== PUBLIC (TANPA LOGIN) ====================
 @router.get("/api/public/summary", tags=["Publik"])
 def get_public_summary(service: LaundryService = Depends(get_service)) -> dict[str, Any]:
@@ -673,3 +722,36 @@ def track_order(token: str, service: LaundryService = Depends(get_service)):
         "status_history": serialized["status_history"],
         "review": serialized["review"],
     }
+
+
+@router.post(
+    "/api/public/orders/{token}/review",
+    response_model=ReviewResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Publik"],
+)
+def submit_public_review(
+    token: str,
+    payload: ReviewCreateRequest,
+    service: LaundryService = Depends(get_service),
+):
+    """Pelanggan memberi ulasan setelah SELESAI → dievaluasi AI dengan retry & fallback."""
+    order = service.get_order_by_token(token)
+    service.validate_review_allowed(order)
+
+    eval_service = ReviewEvaluationService()
+    grading, outcome, evaluator_name = eval_service.evaluate(payload.comment)
+
+    review = service.save_review_with_ai_result(
+        order=order,
+        rating=payload.rating,
+        comment=payload.comment,
+        reviewer_name=payload.reviewer_name,
+        grade=grading.grade,
+        similarity_score=grading.similarity_score,
+        notes=grading.notes,
+        evaluator_name=evaluator_name,
+        source=outcome.source,
+        attempts=outcome.attempts,
+    )
+    return _serialize_review(review)
