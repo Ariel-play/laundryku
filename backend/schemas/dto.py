@@ -1,9 +1,9 @@
 """Skema Pydantic v2 untuk validasi ketat request & response REST API (Materi 6)."""
 
+import uuid
 from datetime import datetime
 from decimal import Decimal
 from typing import Any, Literal, Optional
-import uuid
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 

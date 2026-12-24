@@ -1,7 +1,7 @@
 """Skema Pydantic, interface IAIEvaluator, dan implementasi AI Evaluator (Materi 7)."""
 
-from abc import ABC, abstractmethod
 import re
+from abc import ABC, abstractmethod
 from typing import Literal
 
 from pydantic import BaseModel, Field

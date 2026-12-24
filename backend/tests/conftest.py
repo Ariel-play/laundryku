@@ -61,6 +61,7 @@ def db_session(test_engine) -> Generator[Session, None, None]:
 def client(db_session: Session):
     """TestClient FastAPI yang mengarah ke database test PostgreSQL."""
     from fastapi.testclient import TestClient
+
     from backend.main import app
 
     def _override_get_db():

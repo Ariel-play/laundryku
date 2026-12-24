@@ -2,22 +2,22 @@
 
 from backend.data_access.database import Base
 from backend.models.entities import (
+    EVALUATION_GRADES,
+    EVALUATION_SOURCES,
+    ORDER_STATUS_FLOW,
+    ORDER_STATUSES,
+    PAYMENT_METHODS,
+    PAYMENT_STATUSES,
+    USER_ROLES,
     AIEvaluation,
     AuditLog,
     Customer,
-    EVALUATION_GRADES,
-    EVALUATION_SOURCES,
-    ORDER_STATUSES,
-    ORDER_STATUS_FLOW,
     Order,
     OrderItem,
     OrderStatusHistory,
-    PAYMENT_METHODS,
-    PAYMENT_STATUSES,
     Payment,
     Review,
     Service,
-    USER_ROLES,
     User,
 )
 

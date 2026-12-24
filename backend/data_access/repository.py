@@ -1,9 +1,9 @@
 """Lapisan Data Access: seluruh query CRUD & agregasi SQLAlchemy terpusat di sini."""
 
+import uuid
 from datetime import date, datetime, time, timezone
 from decimal import Decimal
 from typing import Any, Optional
-import uuid
 
 from sqlalchemy import desc, func, or_, select
 from sqlalchemy.orm import Session, joinedload

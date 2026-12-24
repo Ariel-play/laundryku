@@ -1,13 +1,13 @@
 """Pengujian lapisan database: CRUD, FK constraint, check constraint, tidak ditemukan, dan data tidak valid."""
 
-from decimal import Decimal
 import uuid
+from decimal import Decimal
 
 import pytest
 from sqlalchemy.exc import IntegrityError
 
 from backend.data_access.repository import LaundryRepository
-from backend.models import AuditLog, Customer, Order, Service, User
+from backend.models import AuditLog, Customer, Order, Service
 
 
 def test_customer_crud_and_unique_phone(db_session) -> None:

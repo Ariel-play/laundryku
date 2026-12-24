@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from pydantic import ValidationError
 import pytest
+from pydantic import ValidationError
 
 from backend.ai_evaluator.evaluator import (
     GradingSummary,
@@ -91,7 +91,7 @@ def test_retry_scenario_2_transient_then_success(tmp_path: Path) -> None:
 def test_retry_scenario_3_and_4_exhausted_then_fallback(tmp_path: Path) -> None:
     sleeps: list[float] = []
     log_file = tmp_path / "retry.jsonl"
-    runner = RetryRunner(log_path=log_file, sleep_fn=sleeps.append)
+    RetryRunner(log_path=log_file, sleep_fn=sleeps.append)
 
     def always_fail():
         raise TransientServiceError("HTTP 503 Service Unavailable")

@@ -1,14 +1,14 @@
 """Skrip seed data contoh idempoten untuk LaundryKu."""
 
-from decimal import Decimal
 import uuid
+from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
 from backend.api.security import hash_password
 from backend.data_access.database import SessionLocal
 from backend.data_access.repository import LaundryRepository
-from backend.models.entities import Order, OrderStatusHistory
+from backend.models.entities import OrderStatusHistory
 
 
 def seed_database(db: Session) -> dict[str, int]:

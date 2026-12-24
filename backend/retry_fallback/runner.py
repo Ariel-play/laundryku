@@ -1,10 +1,10 @@
 """Mekanisme Retry, Exponential Backoff (1, 2, 4 detik), Fallback, dan Log JSONL (Materi 8)."""
 
+import json
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import json
 from pathlib import Path
-import time
 from typing import Any, Callable, Generic, Optional, TypeVar
 
 from pydantic import ValidationError

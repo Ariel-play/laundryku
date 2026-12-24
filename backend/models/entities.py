@@ -1,12 +1,12 @@
 """Definisi 10 tabel relasional LaundryKu memakai SQLAlchemy 2."""
 
+import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
-import uuid
 
 from sqlalchemy import (
-    Boolean,
     CHAR,
+    Boolean,
     CheckConstraint,
     DateTime,
     Float,

@@ -1,9 +1,9 @@
 """Implementasi Audit Log dengan immutable namedtuple dan struktur koleksi Python (Materi 1)."""
 
+import re
 from abc import ABC, abstractmethod
 from collections import Counter, defaultdict, namedtuple
 from datetime import datetime, timezone
-import re
 from typing import Any, Callable, Optional
 
 # Struktur data immutable: nilai tidak bisa diubah setelah dibuat (aman untuk histori log)
