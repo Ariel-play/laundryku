@@ -49,22 +49,12 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def save_audit_log_to_db(payload: dict[str, Any]) -> None:
-    """Sink callback dari middleware Audit Log ke tabel PostgreSQL audit_logs."""
-    from backend.models.entities import AuditLog
+    """Sink callback dari middleware Audit Log ke PostgreSQL melalui LaundryRepository."""
+    from backend.data_access.repository import LaundryRepository
 
     db = SessionLocal()
     try:
-        record = AuditLog(
-            ip_address=str(payload.get("ip_address", "unknown"))[:64],
-            endpoint=str(payload.get("endpoint", ""))[:255],
-            method=str(payload.get("method", "GET"))[:10],
-            status_code=int(payload.get("status_code", 200)),
-            user_id=payload.get("user_id"),
-            action=str(payload.get("action", ""))[:100],
-            detail=str(payload.get("detail", ""))[:500],
-        )
-        db.add(record)
-        db.commit()
+        LaundryRepository(db).save_audit_log(payload)
     except Exception:
         db.rollback()
     finally:
