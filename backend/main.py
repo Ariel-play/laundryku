@@ -1,19 +1,24 @@
-"""Aplikasi FastAPI LaundryKu — dilengkapi middleware Audit Log (Fase 3)."""
+"""Entrypoint aplikasi FastAPI LaundryKu (Fase 6 — REST API terintegrasi)."""
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 
 from backend.api.config import get_settings
 from backend.audit_log.middleware import AuditLogMiddleware
-from backend.audit_log.tracker import memory_log_tracker
+from backend.audit_log.tracker import set_db_log_sink
+from backend.data_access.database import save_audit_log_to_db
+from backend.presentation.handlers import register_exception_handlers
+from backend.presentation.routes import router
 
 settings = get_settings()
+
+# Sambungkan middleware audit log ke sink database permanen (PostgreSQL)
+set_db_log_sink(save_audit_log_to_db)
 
 app = FastAPI(
     title="LaundryKu API",
     description="REST API Sistem Manajemen Laundry Terintegrasi",
-    version="1.0.0",
+    version="1.1.0",
 )
 
 app.add_middleware(AuditLogMiddleware)
@@ -25,32 +30,5 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "X-Requested-With"],
 )
 
-
-@app.exception_handler(Exception)
-async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    """Global handler agar exception sistem tidak membocorkan detail sensitif."""
-    return JSONResponse(
-        status_code=500,
-        content={"detail": "Terjadi kesalahan internal pada server."},
-    )
-
-
-@app.get("/health", tags=["Sistem"])
-def health_check() -> dict[str, str]:
-    """Memeriksa apakah server backend sedang berjalan."""
-    return {"status": "ok", "app": "LaundryKu", "env": settings.app_env}
-
-
-@app.get("/api/audit-logs/summary", tags=["Audit Log"])
-def get_audit_log_summary() -> dict:
-    """Mengembalikan ringkasan audit log di memori (akan dibatasi Admin pada Fase 5)."""
-    return memory_log_tracker.get_summary()
-
-
-@app.get("/api/dev/trigger-500", tags=["Pengembangan"])
-def trigger_500_for_demo() -> dict:
-    """Endpoint simulasi error 500 — hanya aktif pada mode development/test."""
-    current_settings = get_settings()
-    if not current_settings.is_development:
-        raise HTTPException(status_code=404, detail="Endpoint tidak ditemukan.")
-    raise RuntimeError("Simulasi error 500 mode development.")
+register_exception_handlers(app)
+app.include_router(router)
