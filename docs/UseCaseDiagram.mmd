@@ -1,0 +1,54 @@
+flowchart LR
+    Admin["Aktor: Admin"]
+    Kasir["Aktor: Kasir"]
+    Pelanggan["Aktor: Pelanggan (Tanpa Login)"]
+    SistemWS["Sistem: WebSocket Server"]
+    SistemAI["Sistem: AI Evaluator (Simulasi)"]
+
+    subgraph LaundryKu["Sistem Manajemen LaundryKu"]
+        UC1(["Login / Logout"])
+        UC2(["Kelola User"])
+        UC3(["Kelola Layanan"])
+        UC4(["Kelola Pelanggan"])
+        UC5(["Buat & Kelola Pesanan"])
+        UC6(["Ubah Status Cucian Berurutan"])
+        UC7(["Catat Pembayaran"])
+        UC8(["Lihat Dashboard"])
+        UC9(["Lihat Laporan & Ekspor CSV"])
+        UC10(["Lihat Audit Log & Uji Simulasi"])
+        UC11(["Pantau Real-Time Monitoring"])
+        UC12(["Cek Status via Token UUID"])
+        UC13(["Beri Ulasan Pesanan Selesai"])
+        UC14(["Lihat Katalog Publik CSR/SSR"])
+        UC15(["Evaluasi Ulasan + Retry/Fallback"])
+        UC16(["Broadcast Perubahan Status"])
+    end
+
+    Admin --> UC1
+    Admin --> UC2
+    Admin --> UC3
+    Admin --> UC4
+    Admin --> UC5
+    Admin --> UC6
+    Admin --> UC7
+    Admin --> UC8
+    Admin --> UC9
+    Admin --> UC10
+    Admin --> UC11
+
+    Kasir --> UC1
+    Kasir --> UC4
+    Kasir --> UC5
+    Kasir --> UC6
+    Kasir --> UC7
+    Kasir --> UC8
+    Kasir --> UC11
+
+    Pelanggan --> UC12
+    Pelanggan --> UC13
+    Pelanggan --> UC14
+
+    UC6 -.-> UC16
+    UC16 --> SistemWS
+    UC13 -.-> UC15
+    UC15 --> SistemAI

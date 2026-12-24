@@ -1,0 +1,35 @@
+# Python & virtual environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.ruff_cache/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Node.js & Next.js
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/
+
+# Logs runtime (tetap lacak folder logs/)
+logs/*.jsonl
+logs/*.log
+!logs/.gitkeep
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

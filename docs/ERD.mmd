@@ -1,0 +1,123 @@
+erDiagram
+    users {
+        int id PK
+        varchar full_name
+        varchar username UK
+        varchar email UK
+        varchar password_hash
+        varchar role "ADMIN | KASIR"
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    customers {
+        int id PK
+        varchar name "min 3 char"
+        varchar phone UK "10-13 digit"
+        text address
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    services {
+        int id PK
+        varchar name UK "min 3 char"
+        text description
+        numeric price_per_kg "> 0"
+        int estimated_hours "> 0"
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    orders {
+        int id PK
+        varchar order_code UK
+        uuid tracking_token UK
+        int customer_id FK
+        int created_by_user_id FK
+        varchar status "DITERIMA..SELESAI | DIBATALKAN"
+        numeric total_price ">= 0"
+        varchar notes "max 200"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    order_items {
+        int id PK
+        int order_id FK
+        int service_id FK
+        numeric weight_kg "0.5 - 50"
+        numeric unit_price "snapshot harga"
+        numeric subtotal "> 0"
+    }
+
+    payments {
+        int id PK
+        int order_id FK, UK "max 1 bayar"
+        int processed_by_user_id FK
+        varchar method "TUNAI | TRANSFER | EWALLET"
+        numeric amount_due ">= 0"
+        numeric amount_paid ">= amount_due"
+        numeric change_amount ">= 0"
+        varchar status "LUNAS | GAGAL"
+        varchar reference_code
+        timestamp paid_at
+        timestamp created_at
+    }
+
+    order_status_history {
+        int id PK
+        int order_id FK
+        int changed_by_user_id FK
+        varchar from_status
+        varchar to_status
+        varchar note
+        timestamp changed_at
+    }
+
+    reviews {
+        int id PK
+        int order_id FK, UK "max 1 ulasan"
+        int rating "1 - 5"
+        text comment
+        varchar reviewer_name
+        timestamp created_at
+    }
+
+    ai_evaluations {
+        int id PK
+        int review_id FK, UK
+        char grade "A | B | C | D"
+        float similarity_score "0.0 - 1.0"
+        text notes
+        varchar evaluator_name
+        varchar source "primary | fallback"
+        int attempts ">= 1"
+        timestamp created_at
+    }
+
+    audit_logs {
+        int id PK
+        varchar ip_address
+        varchar endpoint "redacted"
+        varchar method
+        int status_code
+        int user_id FK
+        varchar action
+        text detail "sanitized"
+        timestamp created_at
+    }
+
+    customers ||--o{ orders : "memiliki"
+    users ||--o{ orders : "membuat"
+    orders ||--|{ order_items : "berisi"
+    services ||--o{ order_items : "dipakai di"
+    orders ||--o| payments : "dibayar oleh"
+    users ||--o{ payments : "memproses"
+    orders ||--o{ order_status_history : "mencatat riwayat"
+    users ||--o{ order_status_history : "mengubah"
+    orders ||--o| reviews : "menerima"
+    reviews ||--o| ai_evaluations : "dievaluasi oleh"
+    users ||--o{ audit_logs : "memicu"

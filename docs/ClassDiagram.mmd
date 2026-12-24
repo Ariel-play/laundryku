@@ -1,0 +1,175 @@
+classDiagram
+    %% === Audit Log (Materi 1) ===
+    class LogEntry {
+        <<namedtuple>>
+        +str ip_address
+        +str endpoint
+        +int status_code
+    }
+
+    class ILogTracker {
+        <<interface>>
+        +record_log(entry: LogEntry) void*
+        +get_frequency_by_status() dict*
+    }
+
+    class MemoryLogTracker {
+        -Counter status_counts
+        -defaultdict endpoints_by_status
+        -set unique_ips
+        +record_log(entry: LogEntry) void
+        +get_frequency_by_status() dict
+        +get_summary() dict
+    }
+
+    ILogTracker <|.. MemoryLogTracker
+    MemoryLogTracker ..> LogEntry : mencatat
+
+    %% === SOLID: OCP & LSP Payment (Materi 2) ===
+    class PaymentMethod {
+        <<abstract>>
+        +str code*
+        +process(amount_due: Decimal, amount_paid: Decimal) PaymentResult*
+    }
+
+    class CashPayment {
+        +str code = "TUNAI"
+        +process(amount_due, amount_paid) PaymentResult
+    }
+
+    class TransferPayment {
+        +str code = "TRANSFER"
+        +process(amount_due, amount_paid) PaymentResult
+    }
+
+    class DigitalWalletPayment {
+        +str code = "EWALLET"
+        +process(amount_due, amount_paid) PaymentResult
+    }
+
+    PaymentMethod <|-- CashPayment
+    PaymentMethod <|-- TransferPayment
+    PaymentMethod <|-- DigitalWalletPayment
+
+    %% === SOLID: ISP Reports & Export ===
+    class IReportGenerator {
+        <<interface>>
+        +generate_revenue_report(start, end) dict*
+        +generate_top_services_report(limit) list*
+        +generate_status_summary() list*
+    }
+
+    class IDataExporter {
+        <<interface>>
+        +export_csv(rows: list, headers: list) str*
+    }
+
+    class ReportGenerator {
+        -LaundryRepository repo
+        +generate_revenue_report(start, end) dict
+        +generate_top_services_report(limit) list
+        +generate_status_summary() list
+    }
+
+    class CsvDataExporter {
+        +export_csv(rows: list, headers: list) str
+    }
+
+    IReportGenerator <|.. ReportGenerator
+    IDataExporter <|.. CsvDataExporter
+
+    %% === SOLID: DIP Notifier ===
+    class INotifier {
+        <<interface>>
+        +send(recipient: str, message: str) dict*
+    }
+
+    class WhatsAppMockNotifier {
+        +send(recipient: str, message: str) dict
+    }
+
+    class EmailMockNotifier {
+        +send(recipient: str, message: str) dict
+    }
+
+    INotifier <|.. WhatsAppMockNotifier
+    INotifier <|.. EmailMockNotifier
+
+    %% === SOLID: SRP & Layered Architecture ===
+    class OrderProcessor {
+        -LaundryRepository repo
+        -INotifier notifier
+        -dict~str, PaymentMethod~ payment_methods
+        +create_order(data, user_id) Order
+        +transition_status(order_id, new_status, user_id, note) Order
+        +process_payment(order_id, method, amount_paid, user_id, ref) Payment
+    }
+
+    class LaundryRepository {
+        -Session db
+        +create_order(...) Order
+        +get_order_by_id(order_id) Order
+        +get_order_by_token(token) Order
+        +create_payment(...) Payment
+        +save_audit_log(...) AuditLog
+    }
+
+    class LaundryService {
+        -LaundryRepository repo
+        -OrderProcessor order_processor
+        -ReviewEvaluationService review_service
+        +manage_customers()
+        +manage_services()
+        +create_order()
+        +submit_review()
+    }
+
+    OrderProcessor --> LaundryRepository : simpan lewat
+    OrderProcessor --> INotifier : DIP constructor
+    OrderProcessor --> PaymentMethod : OCP/LSP registry
+    ReportGenerator --> LaundryRepository : baca data
+    LaundryService --> OrderProcessor : delegasi
+    LaundryService --> LaundryRepository : delegasi
+
+    %% === AI Evaluator & Retry Fallback (Materi 7 & 8) ===
+    class GradingSummary {
+        <<Pydantic>>
+        +Literal~A,B,C,D~ grade
+        +float similarity_score
+        +str notes
+    }
+
+    class IAIEvaluator {
+        <<interface>>
+        +evaluate(comment: str) GradingSummary*
+    }
+
+    class MockAIEvaluator {
+        +KEYWORDS list~str~
+        +evaluate(comment: str) GradingSummary
+    }
+
+    class RuleBasedEvaluator {
+        +evaluate(comment: str) GradingSummary
+    }
+
+    class RetryRunner {
+        +int max_retries = 3
+        +tuple backoff_seconds
+        +run_with_fallback(service_name, primary_fn, fallback_fn) tuple
+    }
+
+    class ReviewEvaluationService {
+        -LaundryRepository repo
+        -IAIEvaluator evaluator
+        -RetryRunner retry_runner
+        +evaluate_and_save(review_id, comment) AIEvaluation
+    }
+
+    IAIEvaluator <|.. MockAIEvaluator
+    IAIEvaluator <|.. RuleBasedEvaluator
+    MockAIEvaluator ..> GradingSummary : validasi
+    RuleBasedEvaluator ..> GradingSummary : validasi
+    ReviewEvaluationService --> IAIEvaluator : DIP constructor
+    ReviewEvaluationService --> RetryRunner : retry & fallback
+    ReviewEvaluationService --> LaundryRepository : simpan evaluasi

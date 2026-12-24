@@ -1,0 +1,18 @@
+# Catatan Keputusan Teknis (DECISIONS.md)
+
+Dokumen ini mencatat setiap keputusan teknis yang belum ditentukan secara eksplisit di spesifikasi prompt.
+
+| No | Tanggal | Keputusan | Alasan |
+|---|---|---|---|
+| 1 | 2026-12-24 | Root repositori Git diletakkan langsung di workspace `d:\Tubes pemlan` (sebagai folder proyek `laundryku`). | Menghindari nesting folder ganda `laundryku/laundryku` serta mempermudah CI/CD, GitHub, dan navigasi workspace. |
+| 2 | 2026-12-24 | Menggunakan **PostgreSQL 18** lokal yang sudah terpasang di mesin (dan menyediakan `docker-compose.yml` opsional untuk lingkungan lain). | Docker tidak tersedia di mesin ini, sedangkan PostgreSQL 18 sudah terpasang di `C:\Program Files\PostgreSQL\18`. Skema database tetap standar PostgreSQL agar kompatibel dengan CI dan Railway. |
+| 3 | 2026-12-24 | Database utama (`laundryku_db`) dan database test (`laundryku_test_db`) dipisah pada instance PostgreSQL yang sama. | Memenuhi syarat isolasi database test tanpa risiko menghapus data demo/utama. |
+| 4 | 2026-12-24 | `POST /api/orders` menerima satu item layanan (`customer_id`, `service_id`, `weight_kg`, `notes`) dan tetap menyimpannya di tabel relasional `order_items`. | Selaras langsung dengan contoh kontrak Pydantic pada Materi 6 sekaligus menjaga normalisasi skema `order_items` untuk riwayat harga per transaksi. |
+| 5 | 2026-12-24 | Status pesanan memakai nilai enum teks: `DITERIMA`, `DICUCI`, `DIKERINGKAN`, `DISETRIKA`, `SIAP_DIAMBIL`, `SELESAI`, `DIBATALKAN`. | Mudah dibaca di database, API, dan UI bahasa Indonesia; divalidasi dengan `CHECK` constraint dan business logic. |
+| 6 | 2026-12-24 | Metode pembayaran di database & API memakai kode `TUNAI`, `TRANSFER`, `EWALLET` yang dipetakan ke `CashPayment`, `TransferPayment`, `DigitalWalletPayment` tanpa `isinstance()`. | Memenuhi prinsip OCP dan LSP secara nyata pada jalur transaksi produksi. |
+| 7 | 2026-12-24 | Peran pengguna dibatasi ke `ADMIN` dan `KASIR` pada tabel `users`; pelanggan tidak perlu akun/login dan mengakses status/ulasan via `tracking_token` UUID. | Sesuai ruang lingkup peran pengguna serta meminimalkan risiko kebocoran data pribadi pelanggan. |
+| 8 | 2026-12-24 | Autentikasi frontend menyimpan JWT pada cookie `HttpOnly; SameSite=Lax` melalui Next.js Route Handler (`/api/auth/*`) serta mendukung Bearer token langsung di REST API (Swagger/Pytest). | Mengurangi risiko XSS membaca JWT dari `localStorage` sambil tetap menjaga kemudahan uji endpoint via Swagger/OpenAPI. |
+| 9 | 2026-12-24 | Path yang mengandung `tracking_token` UUID pada `/api/public/track/{token}` dan `/api/public/orders/{token}/review` disamarkan menjadi `[REDACTED]` sebelum masuk `MemoryLogTracker` dan `audit_logs`. | Mencegah kebocoran token pelacakan di audit log sesuai ketentuan keamanan. |
+| 10 | 2026-12-24 | Grafik ringkas di Dashboard dibuat menggunakan komponen batang HTML/CSS/SVG sederhana berbasis Tailwind CSS (tanpa library chart eksternal berat). | Kode lebih mudah dipahami saat Oral Code Defense, ukuran bundle kecil (bagus untuk performa/Lighthouse), dan tidak menambah risiko ketidakcocokan React/Next. |
+| 11 | 2026-12-24 | Sumber diagram disimpan dalam format Mermaid (`.mmd`) dan diekspor ke PNG (`ClassDiagram.png`, `ERD.png`, `UseCaseDiagram.png`) dengan alat rendering lokal nyata; tidak ada gambar palsu. | Memenuhi kebutuhan dokumentasi teks (diff-friendly di Git) dan gambar siap presentasi. |
+| 12 | 2026-12-24 | Konfigurasi migration Alembic disimpan di `database/migrations/` (dengan `alembic.ini` di root proyek) agar sesuai struktur direktori wajib. | Menjaga kompatibilitas dengan struktur `laundryku/database/migrations/`. |
