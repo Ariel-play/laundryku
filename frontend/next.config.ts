@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       {
-        source: "/backend-api/api/:path*",,
+        source: "/backend-api/api/:path*",
         destination: `${backendInternal}/api/:path*`,
       },
     ];
