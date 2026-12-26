@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { io, type Socket } from "socket.io-client";
+import { AppShell } from "@/components/AppShell";
 import { PublicNavbar } from "@/components/PublicNavbar";
+import { apiFetch } from "@/services/api";
 import { formatDateTime, ORDER_STATUS_LABELS } from "@/services/format";
 import type { StatusCountItem } from "@/services/types";
 
@@ -30,6 +32,14 @@ export default function MonitoringPage() {
   const [queueSummary, setQueueSummary] = useState<QueueSummary | null>(null);
   const [draft, setDraft] = useState("");
   const [socketRef, setSocketRef] = useState<Socket | null>(null);
+  const [isStaff, setIsStaff] = useState(false);
+
+  // Jika sudah login, tampilkan halaman di dalam sidebar staf
+  useEffect(() => {
+    apiFetch("/api/auth/me")
+      .then(() => setIsStaff(true))
+      .catch(() => setIsStaff(false));
+  }, []);
 
   useEffect(() => {
     const socket = io(WS_URL, {
@@ -75,10 +85,8 @@ export default function MonitoringPage() {
     setDraft("");
   }
 
-  return (
-    <div className="min-h-screen bg-slate-50">
-      <PublicNavbar />
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-10">
+  const content = (
+    <div className="space-y-6">
         <section className="card flex flex-wrap items-center justify-between gap-4 p-6">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">
@@ -180,7 +188,21 @@ export default function MonitoringPage() {
             )}
           </div>
         </section>
-      </main>
+    </div>
+  );
+
+  if (isStaff) {
+    return (
+      <AppShell title="Monitoring" subtitle="Aktivitas dan antrean secara real-time">
+        {() => content}
+      </AppShell>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <PublicNavbar />
+      <main className="mx-auto max-w-6xl px-4 py-10">{content}</main>
     </div>
   );
 }
